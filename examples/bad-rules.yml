@@ -1,0 +1,31 @@
+groups:
+  - name: api
+    rules:
+      - alert: HighErrorRate
+        expr: sum(rate(http_requests_total{status=~"5.."}[30s])) by (service, request_id) > 0.1
+        labels:
+          team: backend
+        annotations:
+          dashboard: https://grafana.example/d/api
+      - alert: HighErrorRate
+        expr: sum(rate(http_requests_total{status=~"5.."}[5m])) > 0.2
+        for: 10m
+        labels:
+          severity: page
+        annotations:
+          summary: High 5xx
+          runbook_url: https://runbooks.example/high-error-rate
+      - alert: BadFor
+        expr: vector(1) > 0
+        for: 10minutes
+        labels:
+          severity: warning
+        annotations:
+          summary: broken
+          runbook_url: https://runbooks.example/bad
+  - name: 
+    rules:
+      - record: api:http_requests:rate5m
+        expr: sum(rate(http_requests_total[1m]))
+      - record: badname
+        expr: sum(rate(http_requests_total[5m])) by (user_id)

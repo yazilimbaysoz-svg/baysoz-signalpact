@@ -1,0 +1,36 @@
+groups:
+  - name: api.rules
+    interval: 30s
+    rules:
+      - record: job:http_requests_total:rate5m
+        expr: sum(rate(http_requests_total[5m])) by (job, status)
+        labels:
+          owner: platform
+      - alert: APIServer5xxBurn
+        expr: |
+          sum(rate(http_requests_total{status=~"5.."}[5m])) by (job)
+          /
+          sum(rate(http_requests_total[5m])) by (job)
+          > 0.02
+        for: 10m
+        keep_firing_for: 5m
+        labels:
+          severity: page
+          service: api
+        annotations:
+          summary: "API 5xx burn rate is high"
+          description: "Job {{ $labels.job }} is serving >2% 5xx over 10m."
+          runbook_url: "https://runbooks.example.com/api-5xx-burn"
+  - name: infra.rules
+    rules:
+      - record: instance:node_cpu_utilisation:rate5m
+        expr: 1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) by (instance)
+      - alert: NodeCPUHigh
+        expr: instance:node_cpu_utilisation:rate5m > 0.9
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Node CPU saturation"
+          description: "Instance {{ $labels.instance }} CPU > 90% for 15m."
+          runbook_url: "https://runbooks.example.com/node-cpu-high"
